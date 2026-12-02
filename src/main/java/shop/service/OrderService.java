@@ -42,24 +42,34 @@ public class OrderService {
         totalOrdersCounter.increment();
         LOGGER.info("Получен запрос на оформление заказа от клиента: {}", customer.getName());
 
-        // Проверка лимита операций из конфигурации
-        if (orderRepository.findAll().size() >= config.getMaxOperations()) {
+        // 1. Проверка максимального количества товаров в одном заказе
+        if (quantity > config.getMaxItemsPerOrder()) {
             errorOrdersCounter.increment();
-            LOGGER.error("Достигнут лимит операций: {}", config.getMaxOperations());
-            throw new IllegalStateException("Достигнут лимит операций: " + config.getMaxOperations());
+            LOGGER.error("Превышен лимит товаров в одном заказе: {}", config.getMaxItemsPerOrder());
+            throw new IllegalArgumentException("Превышен лимит товаров в одном заказе: "
+                    + config.getMaxItemsPerOrder());
         }
 
+        // 2. Проверка наличия на складе
         if (!product.hasEnoughStock(quantity)) {
             errorOrdersCounter.increment();
-            LOGGER.error("Ошибка обработки товара '{}': недостаточно на складе", product.getName());
-            notificationService.sendNotification(customer.getEmail(),
-                    "Ошибка: недостаточно товара '" + product.getName() + "'");
+            LOGGER.error("Недостаточно товара '{}' на складе", product.getName());
             throw new IllegalArgumentException("Недостаточно товара на складе");
         }
 
+        // 3. Создаём заказ (ОДИН раз!)
         int orderId = orderRepository.findAll().size() + 1;
         Order order = new Order(orderId, customer);
         order.addItem(product, quantity);
+
+        // 4. Проверка минимальной суммы заказа
+        if (order.getTotal() < config.getMinOrderAmount()) {
+            errorOrdersCounter.increment();
+            LOGGER.error("Сумма заказа меньше минимальной: {}", config.getMinOrderAmount());
+            throw new IllegalArgumentException("Сумма заказа меньше минимальной: " + config.getMinOrderAmount());
+        }
+
+        // 5. Сохраняем и уведомляем
         product.reduceStock(quantity);
         productRepository.update(product);
         orderRepository.save(order);
@@ -103,5 +113,18 @@ public class OrderService {
         order.setStatus(Order.OrderStatus.CANCELLED);
         orderRepository.save(order);
         LOGGER.info("Заказ #{} успешно отменен", orderId);
+    }
+
+    // --- ЧАСТЬ 4. Административное изменение статуса (через секрет) ---
+    public void changeOrderStatus(int orderId, String newStatus, String secretKey) {
+        // Проверка секретного ключа (в реальном проекте секрет передается из ApplicationConfig)
+        if (!"super-secret-token".equals(secretKey)) {
+            LOGGER.warn("Попытка несанкционированного изменения статуса заказа #{}", orderId);
+            throw new SecurityException("Доступ запрещен: неверный секретный ключ!");
+        }
+        Order order = findOrder(orderId);
+        order.setStatus(newStatus);
+        orderRepository.save(order);
+        LOGGER.info("Статус заказа #{} изменен на {}", orderId, newStatus);
     }
 }

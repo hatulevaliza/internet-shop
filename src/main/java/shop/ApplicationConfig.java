@@ -7,7 +7,8 @@ import java.util.Properties;
 
 public class ApplicationConfig {
     private String environment;
-    private int maxOperations;
+    private double minOrderAmount;
+    private int maxItemsPerOrder;
     private String secret;
 
     public ApplicationConfig(String configPath) {
@@ -18,27 +19,41 @@ public class ApplicationConfig {
             throw new IllegalArgumentException("Не удалось загрузить конфигурацию: " + configPath, e);
         }
 
+        // Окружение (обязательно)
         this.environment = props.getProperty("app.environment");
         if (this.environment == null) {
             throw new IllegalArgumentException("Обязательный параметр 'app.environment' не задан!");
         }
 
-        String maxOpsStr = props.getProperty("max.operations");
-        if (maxOpsStr == null) {
-            throw new IllegalArgumentException("Обязательный параметр 'max.operations' не задан!");
+        // Минимальная сумма (обязательно)
+        String minStr = props.getProperty("min.order.amount");
+        if (minStr == null) {
+            throw new IllegalArgumentException("Обязательный параметр 'min.order.amount' не задан!");
         }
-
         try {
-            this.maxOperations = Integer.parseInt(maxOpsStr);
+            this.minOrderAmount = Double.parseDouble(minStr);
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Параметр 'max.operations' должен быть числом!");
+            throw new IllegalArgumentException("Параметр 'min.order.amount' должен быть числом!");
+        }
+        if (this.minOrderAmount <= 0) {
+            throw new IllegalArgumentException("Параметр 'min.order.amount' должен быть больше нуля!");
         }
 
-        if (this.maxOperations <= 0) {
-            throw new IllegalArgumentException("Параметр 'max.operations' должен быть больше нуля!");
+        // Максимум товаров в заказе (обязательно)
+        String maxItemsStr = props.getProperty("max.items.per.order");
+        if (maxItemsStr == null) {
+            throw new IllegalArgumentException("Обязательный параметр 'max.items.per.order' не задан!");
+        }
+        try {
+            this.maxItemsPerOrder = Integer.parseInt(maxItemsStr);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Параметр 'max.items.per.order' должен быть числом!");
+        }
+        if (this.maxItemsPerOrder <= 0) {
+            throw new IllegalArgumentException("Параметр 'max.items.per.order' должен быть больше нуля!");
         }
 
-        // --- Чтение секрета ---
+        // Секрет (необязательный, но если передан — проверяем)
         this.secret = System.getProperty("app.secret");
         if (this.secret == null || this.secret.isEmpty()) {
             System.out.println("Секрет не передан");
@@ -48,6 +63,7 @@ public class ApplicationConfig {
     }
 
     public String getEnvironment() { return environment; }
-    public int getMaxOperations() { return maxOperations; }
+    public double getMinOrderAmount() { return minOrderAmount; }
+    public int getMaxItemsPerOrder() { return maxItemsPerOrder; }
     public String getSecret() { return secret; }
 }

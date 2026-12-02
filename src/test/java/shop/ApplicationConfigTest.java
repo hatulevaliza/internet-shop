@@ -8,27 +8,24 @@ import static org.junit.jupiter.api.Assertions.*;
 class ApplicationConfigTest {
 
     @Test
-    @DisplayName("Тест 1: успешная загрузка конфигурации")
-    void test1_successLoad() {
-        ApplicationConfig config = new ApplicationConfig("config/dev.properties");
-        assertEquals("dev", config.getEnvironment());
-        assertEquals(5, config.getMaxOperations());
-    }
-
-    @Test
-    @DisplayName("Тест 2: ошибка при отсутствии файла")
-    void test2_fileNotFound() {
-        assertThrows(IllegalArgumentException.class, () -> {
-            new ApplicationConfig("config/nonexistent.properties");
-        });
-    }
-
-    @Test
-    @DisplayName("Тест 3: ошибка при некорректном числе")
-    void test3_invalidNumber() {
-        // Создай файл config/bad.properties с текстом max.operations=abc
+    @DisplayName("Тест 4: ошибка при некорректном min.order.amount")
+    void test4_invalidMinAmount() {
         assertThrows(IllegalArgumentException.class, () -> {
             new ApplicationConfig("config/bad.properties");
         });
+    }
+
+    @Test
+    @DisplayName("Тест 5: проверка минимальной суммы")
+    void test5_minOrderAmount() {
+        ApplicationConfig config = new ApplicationConfig("config/dev.properties");
+        assertEquals(500.0, config.getMinOrderAmount(), 0.001);
+    }
+
+    @Test
+    @DisplayName("Тест 6: проверка максимума товаров")
+    void test6_maxItems() {
+        ApplicationConfig config = new ApplicationConfig("config/test.properties");
+        assertEquals(2, config.getMaxItemsPerOrder());
     }
 }

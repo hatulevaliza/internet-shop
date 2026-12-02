@@ -14,7 +14,8 @@ public class Application {
         String configPath = System.getProperty("app.config", "config/dev.properties");
         ApplicationConfig appConfig = new ApplicationConfig(configPath);
         System.out.println("Окружение: " + appConfig.getEnvironment());
-        System.out.println("Максимум операций: " + appConfig.getMaxOperations());
+        System.out.println("Минимальная сумма заказа: " + appConfig.getMinOrderAmount());
+        System.out.println("Максимум товаров в заказе: " + appConfig.getMaxItemsPerOrder());
 
         // Читаем настройки магазина (имя и т.д.) из ConfigReader
         ConfigReader config = new ConfigReader();
@@ -38,7 +39,7 @@ public class Application {
 
         System.out.println("\nНачинаем создавать заказы для графиков...");
 
-        for (int i = 1; i <= 15; i++) {
+        for (int i = 1; i <= 5; i++) {
             System.out.println("--- Итерация #" + i + " ---");
 
             try {
