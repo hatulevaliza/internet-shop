@@ -87,6 +87,6 @@ public class Application {
         }
 
         System.out.println("\nСервер работает! Проверяй http://localhost:8081/metrics");
-        Thread.sleep(600000);
+        Thread.sleep(1000);
     }
 }
