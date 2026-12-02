@@ -10,6 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import io.micrometer.core.instrument.Counter;
 import shop.MetricsServer;
+import shop.ApplicationConfig;
 
 public class OrderService {
     private static final Logger LOGGER = LoggerFactory.getLogger(OrderService.class);
@@ -17,6 +18,7 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
     private final NotificationService notificationService;
+    private final ApplicationConfig config;
 
     private final Counter totalOrdersCounter;
     private final Counter successOrdersCounter;
@@ -24,10 +26,12 @@ public class OrderService {
 
     public OrderService(OrderRepository orderRepository,
                         ProductRepository productRepository,
-                        NotificationService notificationService) {
+                        NotificationService notificationService,
+                        ApplicationConfig config) {
         this.orderRepository = orderRepository;
         this.productRepository = productRepository;
         this.notificationService = notificationService;
+        this.config = config;
 
         this.totalOrdersCounter = MetricsServer.REGISTRY.counter("application_operations_total");
         this.successOrdersCounter = MetricsServer.REGISTRY.counter("application_operations_success_total");
@@ -37,6 +41,13 @@ public class OrderService {
     public Order createOrder(Customer customer, Product product, int quantity) {
         totalOrdersCounter.increment();
         LOGGER.info("Получен запрос на оформление заказа от клиента: {}", customer.getName());
+
+        // Проверка лимита операций из конфигурации
+        if (orderRepository.findAll().size() >= config.getMaxOperations()) {
+            errorOrdersCounter.increment();
+            LOGGER.error("Достигнут лимит операций: {}", config.getMaxOperations());
+            throw new IllegalStateException("Достигнут лимит операций: " + config.getMaxOperations());
+        }
 
         if (!product.hasEnoughStock(quantity)) {
             errorOrdersCounter.increment();

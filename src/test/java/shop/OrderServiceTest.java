@@ -1,5 +1,6 @@
 package shop;
 
+import shop.ApplicationConfig;
 import shop.model.Customer;
 import shop.model.Order;
 import shop.model.Payment;
@@ -27,7 +28,8 @@ class OrderServiceTest {
     void setUp() {
         orderRepo = new InMemoryOrderRepository();
         productRepo = new InMemoryProductRepository();
-        service = new OrderService(orderRepo, productRepo, new NotificationService());
+        ApplicationConfig testConfig = new ApplicationConfig("config/dev.properties");
+        service = new OrderService(orderRepo, productRepo, new NotificationService(), testConfig);
         customer = new Customer(1, "Иван", "ivan@example.com");
     }
 

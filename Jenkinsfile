@@ -1,6 +1,10 @@
 pipeline {
     agent any
 
+    parameters {
+        choice(name: 'ENVIRONMENT', choices: ['dev', 'test'], description: 'Выберите окружение')
+    }
+
     stages {
         stage('Check Structure') {
             steps {
@@ -27,6 +31,13 @@ pipeline {
         stage('Package') {
             steps {
                 bat 'mvn package -DskipTests'
+            }
+        }
+        stage('Check Secret') {
+            steps {
+                withCredentials([string(credentialsId: 'test-secret', variable: 'APP_SECRET')]) {
+                    bat "java -Dapp.config=config/${params.ENVIRONMENT}.properties -Dapp.secret=%APP_SECRET% -jar target/internet-shop-1.0-SNAPSHOT-default.jar"
+                }
             }
         }
     }
